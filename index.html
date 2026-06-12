@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Tessell — Operational Savings Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f6f9;color:#1a1a2e;font-size:14px}
+.wrap{max-width:1140px;margin:0 auto;padding:24px 16px}
+header{background:#11567F;color:#fff;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;border-radius:10px;margin-bottom:24px}
+header h1{font-size:18px;font-weight:600}
+header p{font-size:12px;opacity:.65;margin-top:2px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+.panel{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:20px}
+.panel h2{font-size:12px;font-weight:600;color:#0c2d6b;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:#64748b;margin-bottom:4px;font-weight:500}
+.field input{width:100%;padding:7px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#1a1a2e;transition:border .15s}
+.field input:focus{outline:none;border-color:#378add}
+.hint{font-size:11px;color:#94a3b8;margin-top:3px}
+.tip-wrap{position:relative;display:inline-block;margin-left:5px;vertical-align:middle}
+.tip-icon{width:14px;height:14px;border-radius:50%;background:#e2e8f0;color:#64748b;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;line-height:1}
+.tip-icon:hover{background:#b5d4f4;color:#0c447c}
+.tip-box{display:none;position:absolute;left:20px;top:-4px;background:#1a1a2e;color:#f8fafc;font-size:11px;line-height:1.5;padding:8px 10px;border-radius:7px;width:210px;z-index:99;pointer-events:none}
+.tip-box::before{content:'';position:absolute;left:-5px;top:10px;border:5px solid transparent;border-right-color:#1a1a2e;border-left:0}
+.tip-wrap:hover .tip-box{display:block}
+.section-label{font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin:14px 0 10px;padding-top:12px;border-top:1px solid #f1f5f9}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:7px 8px;font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+td input{width:100%;border:1px solid #e2e8f0;border-radius:5px;padding:5px 6px;font-size:12px;color:#1a1a2e}
+td input:focus{outline:none;border-color:#378add}
+tfoot td{font-weight:600;background:#f8fafc;border-top:2px solid #e2e8f0}
+.btn-submit{width:100%;margin-top:18px;padding:11px;background:#0c2d6b;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-submit:hover{background:#185fa5}
+.btn-reset{width:100%;margin-top:8px;padding:9px;background:#fff;color:#64748b;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;cursor:pointer;transition:background .15s}
+.btn-reset:hover{background:#f8fafc}
+.results-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;min-height:36px}
+.results-header h2{font-size:15px;font-weight:600;color:#0c2d6b}
+.btn-download{background:#0c2d6b;color:#fff;border:none;padding:8px 18px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-download:hover{background:#185fa5}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:14px 16px;min-height:90px}
+.metric.hl{background:#e6f1fb;border-color:#85b7eb}
+.metric.ok{background:#e1f5ee;border-color:#5dcaa5}
+.metric.wn{background:#faeeda;border-color:#ef9f27}
+.metric label{font-size:11px;color:#64748b;display:block;margin-bottom:4px;font-weight:500}
+.metric.hl label{color:#185fa5}
+.metric.ok label{color:#0f6e56}
+.metric.wn label{color:#854f0b}
+.metric span{font-size:22px;font-weight:600;color:#1a1a2e;display:block}
+.metric.hl span{color:#0c447c}
+.metric.ok span{color:#085041}
+.metric.wn span{color:#633806}
+.metric sub{font-size:11px;color:#94a3b8;margin-top:2px;display:block}
+.metric.hl sub{color:#378add}
+.metric.ok sub{color:#1d9e75}
+.metric.wn sub{color:#ba7517}
+.extrap{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:16px 20px;margin-bottom:20px}
+.extrap h2{font-size:12px;font-weight:600;color:#0c2d6b;text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.slider-row label{font-size:12px;color:#64748b;white-space:nowrap;font-weight:500}
+.slider-row input[type=range]{flex:1}
+.slider-row .val{font-size:13px;font-weight:600;min-width:64px;color:#0c2d6b}
+.extrap-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.chart-wrap{position:relative;height:200px}
+.legend{display:flex;gap:16px;font-size:12px;color:#64748b;margin-bottom:8px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px}
+.roi-strip{background:#e1f5ee;border:1px solid #5dcaa5;border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:12px;color:#085041;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.empty-pane{display:flex;flex-direction:column;gap:20px}
+.empty-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.empty-metric{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:14px 16px;min-height:90px;display:flex;align-items:center;justify-content:center}
+.empty-line{height:10px;border-radius:4px;background:#f1f5f9}
+.empty-block{background:#fff;border-radius:10px;border:1px solid #e2e8f0;padding:28px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#cbd5e1;text-align:center}
+.empty-block p{font-size:13px;color:#94a3b8}
+.fade-in{animation:fadeIn .4s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.metrics,.extrap-metrics,.empty-metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Tessell — Operational Savings Calculator</h1>
+      <p>Configure Inputs, Submit to generate</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT -->
+    <div>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>Customer details</h2>
+        <div class="field">
+          <label>Customer name <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">The customer or prospect you are building this model for. e.g. "LSEG", "Barclays", "Deutsche Bank"</span></span></label>
+          <input id="cust-name" type="text" placeholder="e.g. LSEG"/>
+        </div>
+        <div class="field">
+          <label>Opportunity owner <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Sales or solutions team member leading this deal. e.g. "Rakesh / Piyush / Steve"</span></span></label>
+          <input id="opp-owner" type="text" placeholder="e.g. Rakesh / Piyush"/>
+        </div>
+        <div class="field">
+          <label>Currency symbol <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Symbol used across all outputs. Use $ for USD, € for Euros, £ for GBP.</span></span></label>
+          <input id="currency" type="text" placeholder="$ or €" value="$" style="max-width:70px"/>
+        </div>
+        <div class="section-label">Database assumptions</div>
+        <div class="field">
+          <label>No. of DBs in scope (POV / initial) <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Number of databases in the initial Tessell engagement or POV. e.g. 35 DBs across Oracle + SQL Server.</span></span></label>
+          <input id="db-count" type="number" placeholder="e.g. 35" min="1"/>
+          <div class="hint">DBs Tessell will manage in initial engagement</div>
+        </div>
+        <div class="field">
+          <label>Blended SI rate (per hour) <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Blended onsite + offshore hourly rate of the SI vendor (e.g. TCS, Wipro, HCL). Typical range: $28–$55/hr. Use $35 as a conservative default for UK-based deals.</span></span></label>
+          <input id="si-rate" type="number" placeholder="e.g. 35" min="1"/>
+          <div class="hint">TCS / Wipro / HCL blended onsite+offshore rate</div>
+        </div>
+        <div class="field">
+          <label>Total Tessell deal value <span style="font-size:11px;color:#94a3b8;font-weight:400">(optional)</span> <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Total annual Tessell contract value for the scoped DB set. Calculated separately via the vCPU pricing model. Leave blank to show gross SI savings only. e.g. $150,000 for 35 DBs.</span></span></label>
+          <input id="tessell-cost" type="number" placeholder="e.g. 150000" min="0"/>
+          <div class="hint">Total Tessell cost for the scoped DB set. Leave blank to show SI savings only.</div>
+        </div>
+        <div class="field">
+          <label>Full landscape DB count (extrapolation) <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box">Customer's estimated total DB estate — used to extrapolate savings to their full environment. e.g. if LSEG has ~500 DBs total, enter 500.</span></span></label>
+          <input id="extrap-max" type="number" placeholder="e.g. 500" min="50"/>
+          <div class="hint">Customer's estimated total DB estate</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Task assumptions — editable</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40%">Task</th>
+              <th>Freq/DB/yr <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box" style="left:auto;right:0;top:22px;width:180px;white-space:normal;word-wrap:break-word">Times per DB per year. e.g. Patching = 4x (once per quarter).</span></span></th>
+              <th>Hrs each <span class="tip-wrap"><span class="tip-icon">i</span><span class="tip-box" style="left:auto;right:0;top:22px;width:180px;white-space:normal;word-wrap:break-word">DBA hours per task occurrence. e.g. clone/refresh ~6 hrs including CAB and validation.</span></span></th>
+            </tr>
+          </thead>
+          <tbody id="task-body"></tbody>
+        </table>
+      </div>
+
+      <button class="btn-submit" onclick="submitCalc()">Calculate savings →</button>
+      <button class="btn-reset" onclick="resetAll()">Reset</button>
+    </div>
+
+    <!-- RIGHT -->
+    <div id="right-pane"></div>
+  </div>
+</div>
+
+<script>
+var DEFAULT_TASKS = [
+  {label:"Clone / refresh",       freq:12, hrs:6,    flatHrs:false},
+  {label:"Backup & recovery ops", freq:10, hrs:4,    flatHrs:false},
+  {label:"Monitoring & incident", freq:12, hrs:3,    flatHrs:false},
+  {label:"Patching",              freq:4,  hrs:4,    flatHrs:false},
+  {label:"Provisioning",          freq:2,  hrs:8,    flatHrs:false},
+  {label:"Other ops",             freq:1,  hrs:1000, flatHrs:true }
+];
+
+var tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+var chartInst = null;
+
+function renderTaskInputs() {
+  var tbody = document.getElementById('task-body');
+  tbody.innerHTML = '';
+  tasks.forEach(function(t, i) {
+    var freqCell = t.flatHrs
+      ? '<td style="text-align:center;color:#94a3b8;font-size:12px">&mdash;</td>'
+      : '<td><input type="number" value="' + t.freq + '" min="0" step="0.5" oninput="tasks[' + i + '].freq=parseFloat(this.value)||0"/></td>';
+    var hrsLabel = t.flatHrs ? 'Total hrs (flat)' : t.hrs + ' hrs';
+    var hrsInput = t.flatHrs
+      ? '<td><input type="number" value="' + t.hrs + '" min="0" step="10" title="Enter total hours directly" oninput="tasks[' + i + '].hrs=parseFloat(this.value)||0"/></td>'
+      : '<td><input type="number" value="' + t.hrs + '" min="0" step="0.5" oninput="tasks[' + i + '].hrs=parseFloat(this.value)||0"/></td>';
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td style="font-weight:500;color:#1a1a2e;font-size:12px">' + t.label +
+        (t.flatHrs ? ' <span style="font-size:10px;color:#94a3b8;font-weight:400">(flat total)</span>' : '') +
+      '</td>' +
+      freqCell +
+      hrsInput;
+    tbody.appendChild(tr);
+  });
+}
+
+function fmt(n, cur) {
+  n = Math.round(n);
+  if (n >= 1000000) return cur + (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000)    return cur + Math.round(n/1000) + 'K';
+  return cur + n;
+}
+
+function showEmptyState() {
+  var pane = document.getElementById('right-pane');
+  var emptyMetrics = '';
+  for (var i = 0; i < 4; i++) {
+    emptyMetrics +=
+      '<div class="empty-metric">' +
+        '<div style="width:100%">' +
+          '<div class="empty-line" style="width:60%;margin-bottom:8px"></div>' +
+          '<div class="empty-line" style="width:40%;height:20px"></div>' +
+        '</div>' +
+      '</div>';
+  }
+  pane.innerHTML =
+    '<div class="results-header">' +
+      '<h2 style="color:#94a3b8;font-weight:400;font-size:14px">Fill in the inputs and click "Calculate savings \u2192"</h2>' +
+    '</div>' +
+    '<div class="empty-metrics" style="margin-bottom:20px">' + emptyMetrics + '</div>' +
+    '<div class="empty-block" style="margin-bottom:20px;min-height:180px">' +
+      '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>' +
+      '<p>Hours &amp; cost breakdown will appear here</p>' +
+    '</div>' +
+    '<div class="empty-block" style="min-height:260px">' +
+      '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5"><path d="M3 20h18M5 20V10l5-5 4 4 5-7v18"/></svg>' +
+      '<p>Extrapolation chart will appear here</p>' +
+    '</div>';
+}
+
+function submitCalc() {
+  var custName   = document.getElementById('cust-name').value.trim();
+  var dbs        = parseInt(document.getElementById('db-count').value) || 0;
+  var rate       = parseFloat(document.getElementById('si-rate').value) || 0;
+  var tessellVal = parseFloat(document.getElementById('tessell-cost').value) || 0;
+  var extrapMax  = parseInt(document.getElementById('extrap-max').value) || 0;
+  var cur        = document.getElementById('currency').value || '$';
+
+  if (!custName)              { alert('Please enter a customer name.'); return; }
+  if (!dbs || !rate || !extrapMax) { alert('Please fill in DB count, SI rate, and full landscape DB count.'); return; }
+
+  renderResults(custName, dbs, rate, tessellVal, extrapMax, cur);
+}
+
+function renderResults(custName, dbs, rate, tessellVal, extrapMax, cur) {
+  var totalHrs  = 0;
+  tasks.forEach(function(t){ totalHrs += t.flatHrs ? t.hrs : t.freq * t.hrs * dbs; });
+  var siCost    = totalHrs * rate;
+  var hasTessell = tessellVal > 0;
+  var savings   = hasTessell ? siCost - tessellVal : siCost;
+  var hrsPerDB  = 0;
+  tasks.forEach(function(t){ if(!t.flatHrs) hrsPerDB += t.freq * t.hrs; });
+
+  var roiMonths = hasTessell && savings > 0 ? (tessellVal / savings * 12).toFixed(1) : null;
+
+  var roiStrip = hasTessell
+    ? '<div class="roi-strip">' +
+        '<span>Total Tessell deal value: <strong>' + fmt(tessellVal, cur) + '</strong></span>' +
+        '<span>SI cost eliminated: <strong>' + fmt(siCost, cur) + '/yr</strong></span>' +
+        '<span>ROI payback: <strong>' + roiMonths + ' months</strong></span>' +
+      '</div>'
+    : '';
+
+  var breakdownRows = '';
+  tasks.forEach(function(t, i) {
+    var hrs  = t.flatHrs ? Math.round(t.hrs) : Math.round(t.freq * t.hrs * dbs);
+    var cost = hrs * rate;
+    breakdownRows +=
+      '<tr style="' + (i%2 ? 'background:#f8fafc' : '') + '">' +
+        '<td style="font-weight:500">' + t.label + (t.flatHrs ? ' <span style="font-size:10px;color:#94a3b8">(flat)</span>' : '') + '</td>' +
+        '<td>' + (t.flatHrs ? '<span style="color:#94a3b8">&mdash;</span>' : t.freq + 'x') + '</td>' +
+        '<td>' + (t.flatHrs ? '— (flat total)' : t.hrs + ' hrs') + '</td>' +
+        '<td style="text-align:right">' + hrs.toLocaleString() + '</td>' +
+        '<td style="text-align:right;color:#64748b">' + fmt(cost, cur) + '</td>' +
+      '</tr>';
+  });
+
+  var legendHTML = hasTessell
+    ? '<i style="background:#f09595"></i>SI ops cost &nbsp;&nbsp;<i style="background:#5dcaa5"></i>Net savings after Tessell'
+    : '<i style="background:#f09595"></i>SI ops cost eliminated';
+
+  var pane = document.getElementById('right-pane');
+  pane.className = 'fade-in';
+  pane.innerHTML =
+    '<div class="results-header">' +
+      '<h2>' + custName + ' \u2014 Operational Savings Model</h2>' +
+      '<button class="btn-download" onclick="downloadSnapshot()">&#x2B07; Download snapshot</button>' +
+    '</div>' +
+
+    '<div class="metrics">' +
+      '<div class="metric"><label>Total manual hours / yr</label><span>' + Math.round(totalHrs).toLocaleString() + ' hrs</span><sub>across ' + dbs + ' databases</sub></div>' +
+      '<div class="metric"><label>SI ops cost \u2014 ' + dbs + ' DBs / yr</label><span>' + fmt(siCost, cur) + '</span><sub>' + Math.round(totalHrs).toLocaleString() + ' hrs \u00d7 ' + cur + rate + '/hr</sub></div>' +
+      '<div class="metric hl"><label>' + (hasTessell ? 'Net savings (SI \u2212 Tessell)' : 'SI ops cost eliminated') + '</label><span>' + fmt(savings, cur) + '/yr</span><sub>' + (hasTessell ? 'after Tessell deal value' : 'ops automated by Tessell') + '</sub></div>' +
+      '<div class="metric ok"><label>3-year ' + (hasTessell ? 'net ' : '') + 'savings</label><span>' + fmt(savings * 3, cur) + '</span><sub>at ' + dbs + ' DB baseline</sub></div>' +
+    '</div>' +
+
+    roiStrip +
+
+    '<div class="panel" style="margin-bottom:20px">' +
+      '<h2>Hours &amp; cost breakdown \u2014 ' + dbs + ' DBs</h2>' +
+      '<table>' +
+        '<thead><tr>' +
+          '<th style="width:34%">Task</th><th>Freq/DB/yr</th><th>Hrs each</th>' +
+          '<th style="text-align:right">Total hrs</th><th style="text-align:right">SI cost</th>' +
+        '</tr></thead>' +
+        '<tbody>' + breakdownRows + '</tbody>' +
+        '<tfoot><tr>' +
+          '<td colspan="3" style="color:#0c2d6b">Total</td>' +
+          '<td style="text-align:right;color:#0c2d6b">' + Math.round(totalHrs).toLocaleString() + '</td>' +
+          '<td style="text-align:right;color:#185fa5">' + fmt(siCost, cur) + '</td>' +
+        '</tr></tfoot>' +
+      '</table>' +
+    '</div>' +
+
+    '<div class="extrap">' +
+      '<h2>Extrapolate to full landscape</h2>' +
+      '<div class="slider-row">' +
+        '<label>DB count</label>' +
+        '<input type="range" id="extrap-slider" min="' + dbs + '" max="' + extrapMax + '" step="5" value="' + dbs + '"/>' +
+        '<span class="val" id="extrap-out">' + dbs + ' DBs</span>' +
+      '</div>' +
+      '<div class="extrap-metrics" id="extrap-metrics"></div>' +
+      '<div class="legend" id="chart-legend">' + legendHTML + '</div>' +
+      '<div class="chart-wrap"><canvas id="extrap-chart" role="img" aria-label="Bar chart showing SI ops cost at increasing database counts">SI cost extrapolation chart.</canvas></div>' +
+    '</div>';
+
+  updateExtrap(dbs, rate, tessellVal, extrapMax, cur, hrsPerDB, hasTessell);
+
+  document.getElementById('extrap-slider').addEventListener('input', function() {
+    updateExtrap(dbs, rate, tessellVal, extrapMax, cur, hrsPerDB, hasTessell);
+  });
+}
+
+function updateExtrap(baseDbs, rate, tessellVal, extrapMax, cur, hrsPerDB, hasTessell) {
+  var sel = parseInt(document.getElementById('extrap-slider').value);
+  document.getElementById('extrap-out').textContent = sel + ' DBs';
+
+  var siSel  = Math.round(sel * hrsPerDB * rate);
+  var tessScaled = hasTessell ? Math.round(tessellVal * (sel / baseDbs)) : 0;
+  var savSel = hasTessell ? siSel - tessScaled : siSel;
+
+  document.getElementById('extrap-metrics').innerHTML =
+    '<div class="metric"><label>SI ops cost at scale</label><span>' + fmt(siSel, cur) + '</span><sub>' + sel + ' DBs / yr</sub></div>' +
+    '<div class="metric hl"><label>' + (hasTessell ? 'Net savings' : 'SI savings') + '</label><span>' + fmt(savSel, cur) + '/yr</span><sub>' + sel + ' DBs</sub></div>' +
+    '<div class="metric ok"><label>3-yr savings</label><span>' + fmt(savSel*3, cur) + '</span><sub>cumulative</sub></div>' +
+    '<div class="metric wn"><label>5-yr savings</label><span>' + fmt(savSel*5, cur) + '</span><sub>cumulative</sub></div>';
+
+  var steps  = 6;
+  var gap    = Math.max(1, Math.round((extrapMax - baseDbs) / (steps - 1)));
+  var labels = [];
+  for (var i = 0; i < steps; i++) labels.push(baseDbs + i * gap);
+  labels[labels.length - 1] = extrapMax;
+
+  var siData = labels.map(function(d){ return Math.round(d * hrsPerDB * rate); });
+  var datasets;
+  if (hasTessell) {
+    var savData = labels.map(function(d){ return Math.round(d * hrsPerDB * rate - tessellVal * (d / baseDbs)); });
+    datasets = [
+      {label:'SI ops cost',  data:siData,  backgroundColor:'#f09595', borderRadius:4},
+      {label:'Net savings',  data:savData, backgroundColor:'#5dcaa5', borderRadius:4}
+    ];
+  } else {
+    datasets = [
+      {label:'SI ops cost eliminated', data:siData, backgroundColor:'#f09595', borderRadius:4}
+    ];
+  }
+
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+  chartInst = new Chart(document.getElementById('extrap-chart'), {
+    type: 'bar',
+    data: {
+      labels: labels.map(function(l){ return l + ' DBs'; }),
+      datasets: datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {display:false},
+        tooltip: {callbacks:{label: function(c){ return ' ' + fmt(c.raw, cur); }}}
+      },
+      scales: {
+        x: {ticks:{font:{size:11}, autoSkip:false}, grid:{display:false}},
+        y: {ticks:{font:{size:11}, callback:function(v){ return fmt(v, cur); }}, grid:{color:'rgba(0,0,0,0.05)'}}
+      }
+    }
+  });
+}
+
+function downloadSnapshot() {
+  var el   = document.getElementById('right-pane');
+  var cust = (document.getElementById('cust-name').value || 'Customer').replace(/\s+/g,'_');
+  html2canvas(el, {scale:2, backgroundColor:'#f4f6f9', useCORS:true}).then(function(canvas){
+    var a = document.createElement('a');
+    a.download = 'Tessell_Savings_' + cust + '.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+}
+
+function resetAll() {
+  tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+  ['cust-name','opp-owner','db-count','si-rate','tessell-cost','extrap-max'].forEach(function(id){
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('currency').value = '$';
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+  renderTaskInputs();
+  showEmptyState();
+}
+
+renderTaskInputs();
+showEmptyState();
+</script>
+</body>
+</html>
